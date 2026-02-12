@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ai-travel-planner</title>
+    <title>Your-travel-planner</title>
   </head>
   <body background="">
     <div
@@ -13,5 +13,26 @@
 
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      const icon = new Image();
+      icon.src = "/src/assets/icon.png";
+      icon.onload = function () {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = canvas.height = 64; // Standard favicon size
+
+        // Create a circular clipping path
+        ctx.beginPath();
+        ctx.arc(32, 32, 32, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Draw the image into the circle
+        ctx.drawImage(icon, 0, 0, 64, 64);
+
+        // Replace the existing link tag with the new data URL
+        const link = document.querySelector("link[rel~='icon']");
+        link.href = canvas.toDataURL();
+      };
+    </script>
   </body>
 </html>

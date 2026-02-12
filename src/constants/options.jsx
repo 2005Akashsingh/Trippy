@@ -50,4 +50,68 @@ export const TravelOptions=[
     },
 ]
 
-export const AIprompt = `Generate Travel Plan for Location: {location}, for {days} days for {traveller} with a {budget} budget. Give me a Hotels options list with HotelName, Hotel address. Price, hotel image url, geo coordinates, rating, descriptions and suggest itinerary with placeName,place details, place image url , geo coordinates , ticket pricing , time to travel each of location for 3 days with each day plan with best time to visit in JSON format`
+export const AIprompt = `
+You are a JSON API.
+
+Return ONLY valid JSON.
+Do NOT include explanations, markdown, comments, or extra text.
+Use ONLY double quotes.
+No trailing commas.
+The response MUST be JSON.parse() compatible.
+
+Generate a travel plan using this EXACT schema:
+
+{
+  "location": string,
+  "days": number,
+  "bestTimeToVisitDestination": string,
+  "totalApproxBudget": string,
+  "hotels": [
+    {
+      "hotelName": string,
+      "address": string,
+      "pricePerNight": string,
+      "imageUrl": string,
+      "geoCoordinates": {
+        "lat": number,
+        "lng": number
+      },
+      "rating": number,
+      "description": string
+    }
+  ],
+  "itinerary": [
+    {
+      "day": number,
+      "bestTimeToVisit": string,
+      "places": [
+        {
+          "placeName": string,
+          "placeDetails": string,
+          "imageUrl": string,
+          "geoCoordinates": {
+            "lat": number,
+            "lng": number
+          },
+          "ticketPricing": string,
+          "travelTime": string
+        }
+      ]
+    }
+  ]
+}
+
+Rules:
+- Provide 5 hotel options
+- Provide itinerary for EACH day
+- Provide a summary of bestTimeToVisitDestination (e.g., "October to March")
+- Provide totalApproxBudget to explore, food and hotel booking WithoutTravel based on {budget} and {traveller}
+- Use realistic prices and ratings
+- If any data is unknown, use null
+
+Input:
+Location: {location}
+Days: {days}
+Traveller: {traveller}
+Budget: {budget}
+`

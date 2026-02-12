@@ -1,16 +1,36 @@
 import { useEffect, useState, useRef } from "react";
+import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { Autocomplete, useJsApiLoader } from "@react-google-maps/api";
 import { Input } from "../../../src/components/ui/input.jsx";
 import { Button } from "../../../src/components/ui/button.jsx";
+import triplogo from "../assets/logo.png";
+import { FcGoogle } from "react-icons/fc";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./../components/ui/dialog.jsx";
 import {
   AIprompt,
   SelectBudgetOptions,
   TravelOptions,
 } from "../constants/options.jsx";
 import { chatSession } from "../service/AiModal.jsx";
+import { useGoogleLogin } from "@react-oauth/google";
+import axios from "axios";
+import { doc, setDoc } from "firebase/firestore";
+import { db } from "../service/firebase.jsx";
+import { useNavigate } from "react-router-dom";
+
+
 
 export default function CreateTrip() {
   const autocompleteRef = useRef(null);
+
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     location: "",
@@ -19,6 +39,8 @@ export default function CreateTrip() {
     traveler: "",
   });
 
+  const [loading, setLoading] = useState(false);
+
   const handleInputChange = (name, value) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -26,7 +48,53 @@ export default function CreateTrip() {
     }));
   };
 
+  const [openDailog, setOpenDialog] = useState(false);
+
+  const login = useGoogleLogin({
+    onSuccess: (codeResp) => getUserProfile(codeResp),
+    onError: (error) => console.log("Login Failed:", error),
+  });
+
+  const getUserProfile = (tokenInfo) => {
+    axios
+      .get(
+        `https://www.googleapis.com/oauth2/v3/userinfo?acess_token=${tokenInfo?.access_token}`,
+        {
+          headers: {
+            Authorization: `Bearer ${tokenInfo?.access_token}`,
+            Accept: "application/json",
+          },
+        }
+      )
+      .then((res) => {
+        console.log("User Info:", res?.data);
+        localStorage.setItem("user", JSON.stringify(res?.data));
+        setOpenDialog(false);
+        OnGenerateTrip();
+      });
+  };
+
+  const SaveAiTrip = async (TripData) => {
+    setLoading(true);
+    const user = JSON.parse(localStorage.getItem("user"));
+    const docId = Date.now().toString();
+    await setDoc(doc(db, "AItrip", docId), {
+      userSelection: formData,
+      tripData: TripData,
+      userEmail: user?.email,
+      id: docId,
+    });
+    navigate(`/view-trip/${docId}`);
+    setLoading(false);
+  };
+
   const OnGenerateTrip = async () => {
+    const user = localStorage.getItem("user");
+    if (!user) {
+      setOpenDialog(true);
+      return;
+    }
+
     const days = Number(formData.noOfDays);
     if (
       !formData.location ||
@@ -41,6 +109,7 @@ export default function CreateTrip() {
       return;
     }
 
+    setLoading(true);
     const Final_Prompt = AIprompt.replace("{location}", formData?.location)
       .replace("{days}", formData?.noOfDays)
       .replace("{traveller}", formData?.traveler)
@@ -62,6 +131,8 @@ export default function CreateTrip() {
 
       const tripData = JSON.parse(cleanJson);
       console.log("Success:", tripData);
+      setLoading(false);
+      SaveAiTrip(tripData);
     } catch (err) {
       console.error("Trip Generation failed:", err.message);
     }
@@ -169,9 +240,35 @@ export default function CreateTrip() {
         </div>
       </div>
       <div className="flex justify-center">
-        <Button onClick={OnGenerateTrip} className="m-10 cursor-pointer">
-          Generate Trip
+        <Button
+          disabled={loading}
+          onClick={OnGenerateTrip}
+          className="m-10 cursor-pointer"
+        >
+          {loading ? (
+            <AiOutlineLoading3Quarters className="h-7 w-7 animate-spin" />
+          ) : (
+            " Generate Trip"
+          )}
         </Button>
+
+        <Dialog open={openDailog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogDescription>
+                <img className="w-40 rounded-xl" src={triplogo} />
+                <h2 className="text-xl text-blue-500 font-bold mt-7">
+                  Sign in with Google
+                </h2>
+                <p>Sign in to app with Google authentication</p>
+
+                <Button onClick={login} className="mt-5 w-full">
+                  Sign In with Google <FcGoogle className="h-7 w-7" />
+                </Button>
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </div>
     </>
   );
